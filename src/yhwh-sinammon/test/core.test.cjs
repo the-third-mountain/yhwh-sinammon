@@ -96,6 +96,7 @@ test('the pipe bridge shares desktop files, prefix configuration and terminal op
   await waitFor(message => message.type === 'ready');
   const boot = await call('bootstrap');
   assert.equal(boot.interface, 'sinammon');
+  assert.equal(boot.workspaceCommandStreams, true);
   assert.equal(boot.initial.path, filename);
   const plugins = await call('plugins', '[]');
   for (const name of ['highlight-mode', 'workspace-commands', 'definitions', 'man'])
@@ -137,6 +138,27 @@ test('the pipe bridge shares desktop files, prefix configuration and terminal op
   assert.ok(!(await call('prefix:set', 'tab', namedPlace, false)).includes(namedPlace));
   await call('terminal:run', 'tab', 'if import shaddai_fixture 2>/dev/null; then printf "<prefix-%s>\\n" present; else printf "<prefix-%s>\\n" removed; fi');
   await waitFor(message => message.channel === 'terminal' && message.value.data?.includes('<prefix-removed>'));
+
+  async function runBigShell(transcript, source) {
+    // WebKit's JSON message turns the two unused optional arguments into null.
+    const id = await call('terminal:run', 'tab', source, undefined, undefined, transcript);
+    const done = await waitFor(message => message.channel === 'terminal' &&
+      message.value.type === 'workspace-live-done' && message.value.transcript === transcript);
+    assert.equal(done.value.id, id);
+    assert.equal(done.value.error, undefined);
+    const output = messages.filter(message => message.channel === 'terminal' &&
+      message.value.type === 'workspace-live-output' && message.value.transcript === transcript);
+    assert.ok(output.every(message => message.value.id === id));
+    return { id, text: output.map(message => message.value.data).join('') };
+  }
+  const first = await runBigShell('glass-first', 'glass="same     shell"\ncd -- "New place"\nprintf "<%s:%s>\\n" "$glass" "$PWD"');
+  assert.ok(first.text.includes(`<same     shell:${namedPlace}>`), first.text);
+  send({ type: 'terminal', args: ['write', { id: first.id, data: 'glass+=":tty"; printf "<tty-%s>\\n" done\r' }] });
+  await waitFor(message => message.channel === 'terminal' && message.value.data?.includes('<tty-done>'));
+  const second = await runBigShell('glass-second', 'printf "<%s>\\n" "$glass"');
+  assert.equal(second.id, first.id);
+  assert.ok(second.text.includes('<same     shell:tty>'), second.text);
+
   const note = await call('file:read', filename);
   await fs.writeFile(filename, '# Elsewhere\n');
   await assert.rejects(call('file:save', filename, '# Mine\n', note.modified), /changed/i);
