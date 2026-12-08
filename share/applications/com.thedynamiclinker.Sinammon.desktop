@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Sinammon
+Comment=The YHWH workspace and shell for Cinnamon
+Exec=yhwh-sinammon --desktop-launch %f
+TryExec=yhwh-sinammon
+Icon=yhwh-sinammon
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=Shell;Terminal;Markdown;Files;
+StartupNotify=true
+StartupWMClass=com.thedynamiclinker.Sinammon

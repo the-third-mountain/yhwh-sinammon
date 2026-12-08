@@ -1,0 +1,26 @@
+.TH YHWH-SINAMMON 1
+.SH NAME
+yhwh-sinammon \- open the Sinammon GTK shell
+.SH SYNOPSIS
+.B yhwh sinammon
+.RI [ path ] " [--theme THEME]"
+.br
+.B yhwh sinammon --check-runtime
+.SH DESCRIPTION
+Open the YHWH workspace in a native GTK window. Sinammon shares the renderer,
+filesystem operations, shell sessions, settings, and terminal backend with El.
+A command-line launch opens the current directory or the supplied path.
+The desktop menu opens the configured default directory.
+.PP
+Sinammon requires YHWH El, Node.js, Cinnamon CJS, GTK 3, and WebKitGTK 4.1
+(2.40 or later). Set
+.B SINAMMON_CJS
+or
+.B GI_TYPELIB_PATH
+to select a custom runtime. Use
+.B --check-runtime
+to check those dependencies without opening a window.
+.SH SEE ALSO
+.BR yhwh (1),
+.BR yhwh-el (1),
+.BR yhwh-benammon (1)

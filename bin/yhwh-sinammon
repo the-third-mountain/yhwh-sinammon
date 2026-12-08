@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+if [ "${1:-}" = --session ]; then
+    if ! command -v yhwh-benammon >/dev/null 2>&1; then
+        printf '%s\n' 'Install the Benammon X11 session with yhwh install benammon.' >&2
+        exit 1
+    fi
+    exec yhwh-benammon "$@"
+fi
+root=$(dirname -- "$(dirname -- "$(realpath -- "$0")")")
+exec "${YHWH_NODE:-node}" "$root/src/tools/gtk/cli.cjs" "$@"
