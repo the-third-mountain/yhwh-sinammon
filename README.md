@@ -69,4 +69,4 @@ inside the Cinnamon session when requested through El's runtime settings.
 Use `yhwh sinammon --session` to start that X11 session.
 
 Sinammon was split from
-[the YHWH monorepo](https://github.com/the-third-mountain/YHWH/tree/e1df310/src/yhwh-sinammon).
+[the YHWH monorepo](https://github.com/yhwhs-sacred-landfill/yhwh-monolith/tree/e1df310/src/yhwh-sinammon).
