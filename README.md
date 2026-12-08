@@ -28,10 +28,12 @@ The menu entry lives in `$XDG_DATA_HOME/applications` (default
 **Default directory** from YHWH's settings. A command-line launch uses the
 calling directory or the supplied path. Calling `yhwh open FILE` inside
 Sinammon's integrated terminal opens the file in that terminal's tab.
+Standalone GTK uses the same window controls as El. The command palette's
+**Reload app without saving** uses the shared confirmation and session reset.
 
 ## Change the shell and its interface
 
-Sinammon inherits the launcher environment and uses the same
+Sinammon inherits the launcher environment, sources `~/.rc`, and uses the same
 [YHWH prefix and keyboard files](https://github.com/the-third-mountain/yhwh-el/blob/master/doc/keys.md) as the desktop app.
 For example, create these two files in a workspace to give that directory and
 its children a different interface stylesheet.

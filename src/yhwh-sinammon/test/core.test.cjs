@@ -97,6 +97,10 @@ test('the pipe bridge shares desktop files, prefix configuration and terminal op
   const boot = await call('bootstrap');
   assert.equal(boot.interface, 'sinammon');
   assert.equal(boot.initial.path, filename);
+  const plugins = await call('plugins', '[]');
+  for (const name of ['highlight-mode', 'workspace-commands', 'definitions', 'man'])
+    assert.ok(plugins.some(plugin => path.basename(plugin.directory) === name && plugin.source), name);
+  assert.equal(await fs.realpath(path.join(temporary, '.rc')), path.join(temporary, '.global/etc/rc'));
   const { startup } = await call('shell:settings', 'read');
   assert.equal(startup.filename, path.join(temporary, '.bashrc'));
   const personal = path.join(temporary, 'my commands');
@@ -151,6 +155,12 @@ test('the pipe bridge shares desktop files, prefix configuration and terminal op
   send({ type: 'open', args: ['--open=notes.md', '--tab=tab'], cwd });
   assert.deepEqual((await waitFor(message => message.type === 'event' && message.channel === 'open')).value,
     { path: filename, tab: 'tab', theme: null, profiles: false });
+  const reloadId = ++nextID;
+  send({ type: 'reload', id: reloadId, args: ['tab', filename] });
+  const reload = await waitFor(message => message.type === 'reply' && message.id === reloadId);
+  assert.equal(reload.error, undefined);
+  assert.equal((await call('bootstrap')).initial.path, filename);
+  await call('focus:new', 'tab', cwd);
   await call('terminal:run', 'tab', 'sleep 30 & task=$!; printf "<quit-guard-%s>\\n" started; wait "$task"');
   await waitFor(message => message.channel === 'terminal' && message.value.data?.includes('<quit-guard-started>'));
   const quitting = call('window:close');

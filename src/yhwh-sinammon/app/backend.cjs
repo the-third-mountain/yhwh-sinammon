@@ -56,6 +56,10 @@ async function receive(message) {
     session.terminal(...message.args);
   } else if (message.type === 'open') {
     session.open(await session.request(message.args, message.cwd));
+  } else if (message.type === 'reload') {
+    await session.prepareReload(...message.args);
+    await session.resetBinnamon();
+    send({ type: 'reply', id: message.id });
   } else if (message.type === 'quit') {
     if (session.quit(true)) send({ type: 'close' });
   } else if (message.type === 'nativeReply') {
@@ -74,7 +78,7 @@ async function start() {
   input.on('line', line => {
     const message = JSON.parse(line);
     receive(message).catch(error => {
-      if (message.type === 'call') send({ type: 'reply', id: message.id, error: error.message });
+      if (['call', 'reload'].includes(message.type)) send({ type: 'reply', id: message.id, error: error.message });
       else event('error', error.message);
     });
   });

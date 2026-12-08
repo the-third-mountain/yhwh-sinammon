@@ -18,8 +18,10 @@ const ui = GLib.getenv('SINAMMON_UI');
 const root = GLib.getenv('SINAMMON_ROOT');
 const node = GLib.getenv('SINAMMON_NODE');
 const binnamon = GLib.getenv('YHWH_BINNAMON_BRIDGE_DIR');
+const customFrame = !binnamon;
 
 let window, view, subprocess, stream, ready;
+let dragOrigin;
 let nextID = 0;
 const pending = new Map();
 const openings = [];
@@ -36,6 +38,45 @@ function emit(channel, value) {
       try { web.evaluate_javascript_finish(result); }
       catch (error) { console.error(error.message); }
     });
+}
+
+function isMaximized() {
+  return Boolean(window.get_window()?.get_state() & Gdk.WindowState.MAXIMIZED);
+}
+
+function windowDrag(event) {
+  dragOrigin = null;
+  const [, button] = event.get_button();
+  if (button !== 1) return false;
+  const [, rootX, rootY] = event.get_root_coords();
+  const time = event.get_time();
+  if (!isMaximized()) {
+    const [, x, y] = event.get_coords();
+    const allocation = view.get_allocation();
+    const vertical = y < 5 ? 'NORTH' : y >= allocation.height - 5 ? 'SOUTH' : '';
+    const horizontal = x < 5 ? 'WEST' : x >= allocation.width - 5 ? 'EAST' : '';
+    if (vertical || horizontal) {
+      window.begin_resize_drag(Gdk.WindowEdge[[vertical, horizontal].filter(Boolean).join('_')], button, rootX, rootY, time);
+      return true;
+    }
+  }
+  dragOrigin = { button, rootX, rootY, time, captured: GLib.get_monotonic_time() };
+  return false;
+}
+
+function desktopWindow(action) {
+  if (action === 'state') return { controls: customFrame, reload: true, maximized: isMaximized() };
+  if (!customFrame) throw new Error('Window action is unavailable.');
+  if (action === 'minimize') window.iconify();
+  else if (action === 'maximize') {
+    if (isMaximized()) window.unmaximize();
+    else window.maximize();
+  } else if (action === 'move') {
+    const origin = dragOrigin;
+    dragOrigin = null;
+    if (origin && GLib.get_monotonic_time() - origin.captured <= 300000)
+      window.begin_move_drag(origin.button, origin.rootX, origin.rootY, origin.time);
+  } else throw new Error('Window action is unavailable.');
 }
 
 function fail(error) {
@@ -182,6 +223,21 @@ function createWindow(args, cwd) {
         pending.set(id, answer);
         return true;
       }
+      if (type === 'window') {
+        const [action, ...parameters] = args;
+        if (action === 'reload') {
+          const id = ++nextID;
+          pending.set(id, message => {
+            answer(message);
+            if (!message.error) GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+              view.reload_bypass_cache();
+              return GLib.SOURCE_REMOVE;
+            });
+          });
+          send({ type: 'reload', id, args: parameters });
+        } else answer({ value: desktopWindow(action) });
+        return true;
+      }
       if (type === 'terminal') send({ type, args });
       else if (type === 'zoom' && Number.isFinite(args[0]) && args[0] >= 0.5 && args[0] <= 2) view.set_zoom_level(args[0]);
       else if (type === 'developer') view.get_settings().set_enable_developer_extras(args[0] === true);
@@ -197,10 +253,19 @@ function createWindow(args, cwd) {
   const [, geometry] = GLib.file_get_contents(el + '/etc/default/window.json');
   const { width, height, minWidth, minHeight, maximized } = JSON.parse(decode.decode(geometry));
   Gtk.Window.set_default_icon_from_file(el + '/share/yhwh/assets/icon.png');
-  window = new Gtk.ApplicationWindow({ application, title: 'Sinammon', default_width: width, default_height: height });
+  window = new Gtk.ApplicationWindow({ application, title: 'Sinammon', default_width: width, default_height: height,
+    decorated: !customFrame });
   window.set_size_request(minWidth, minHeight);
   if (maximized) window.maximize();
   view = new WebKit.WebView({ web_context: context, user_content_manager: manager });
+  if (customFrame) {
+    view.connect('button-press-event', (_view, event) => windowDrag(event));
+    view.connect('button-release-event', () => { dragOrigin = null; return false; });
+    window.connect('window-state-event', () => {
+      emit('window:maximized', isMaximized());
+      return false;
+    });
+  }
   view.connect('notify::title', () => {
     if (view.get_uri() !== page) return;
     const title = view.get_title();
@@ -220,10 +285,6 @@ function createWindow(args, cwd) {
   view.connect('web-process-terminated', () => fail('WebKit stopped. Reopen Sinammon to restart the workspace.'));
   window.add(view);
   window.connect('delete-event', () => {
-    if (!binnamon) {
-      window.iconify();
-      return true;
-    }
     if (!ready) return false;
     send({ type: 'quit' });
     return true;
