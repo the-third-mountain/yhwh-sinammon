@@ -194,9 +194,9 @@ function createWindow(args, cwd) {
     return true;
   });
 
-  const [, geometry] = GLib.file_get_contents(root + '/etc/default/window.json');
+  const [, geometry] = GLib.file_get_contents(el + '/etc/default/window.json');
   const { width, height, minWidth, minHeight, maximized } = JSON.parse(decode.decode(geometry));
-  Gtk.Window.set_default_icon_from_file(root + '/share/yhwh/assets/icon.png');
+  Gtk.Window.set_default_icon_from_file(el + '/share/yhwh/assets/icon.png');
   window = new Gtk.ApplicationWindow({ application, title: 'Sinammon', default_width: width, default_height: height });
   window.set_size_request(minWidth, minHeight);
   if (maximized) window.maximize();
