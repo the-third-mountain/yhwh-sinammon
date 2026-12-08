@@ -323,4 +323,5 @@ application.connect('command-line', (_app, commandLine) => {
   }
 });
 
-imports.system.exit(application.run(['sinammon', '--', ...ARGV]));
+// Let CJS run the promise callbacks that answer native bridge requests.
+imports.system.exit(await application.runAsync(['sinammon', '--', ...ARGV]));

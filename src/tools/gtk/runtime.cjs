@@ -18,6 +18,8 @@ imports.gi.versions.Soup = '3.0';
 const { Gtk, WebKit2, Soup } = imports.gi;
 if (!Gtk.Application || !Soup.MessageHeaders || !WebKit2.UserContentManager.prototype.register_script_message_handler_with_reply)
   throw new Error('WebKitGTK 2.40 or newer is required.');
+if (typeof Gtk.Application.prototype.runAsync !== 'function')
+  throw new Error('This Cinnamon CJS version cannot run the async GTK application loop.');
 print('CJS ' + imports.system.version + ', GTK ' + Gtk.get_major_version() + '.' + Gtk.get_minor_version() +
   ', WebKitGTK ' + WebKit2.get_major_version() + '.' + WebKit2.get_minor_version() + '.' + WebKit2.get_micro_version());
 `;
